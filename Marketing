@@ -1,0 +1,81 @@
+-- Answer to "Are there any "at-risk" customers whose rental frequency has dropped significantly?": 
+-- I first pinpointed customers whose month start was not the previous month, to filter out new customers that have no rentals in the previous month. 
+-- I then counted rentals of those customers who have been a customer longer than a month
+-- finally I calculated rental change, i.e. the count of rentals in this ongoing month minus rentals in the previous month 
+
+with recursive customer_range as (
+    select 
+        customer_id,
+        date_format(min(rental_date), '%Y-%m-01') as first_month,
+        date_format(max(rental_date), '%Y-%m-01') as last_month
+    from rental
+    group by customer_id
+),
+
+month_s as
+    select customer_id, first_month as month_start, last_month
+    from customer_range
+    union all
+    select customer_id, date_add(month_start, interval 1 month), last_month
+    from month_s
+    where month_start < last_month
+),
+
+actual_rentals as (
+    select 
+        customer_id, 
+        date_format(rental_date, '%Y-%m-01') as month_start,
+        count(rental_id) as number_of_rentals
+    from rental
+    group by customer_id, date_format(rental_date, '%Y-%m-01')
+),
+
+customer_rental as (
+    select 
+        ms.customer_id,
+        c.first_name,
+        c.last_name,
+        ms.month_start,
+        coalesce(ar.number_of_rentals, 0) as number_of_rentals
+    from month_s ms
+    join customer c on c.customer_id = ms.customer_id
+    left join actual_rentals ar 
+        on ms.customer_id = ar.customer_id 
+        and ms.month_start = ar.month_start
+),
+
+rental_change as (
+    select 
+        customer_id,
+        first_name,
+        last_name,
+        month_start,
+        number_of_rentals,
+        lag(number_of_rentals) over (partition by customer_id order by month_start) as prior_month_rental_amount,
+        number_of_rentals - lag(number_of_rentals) over (partition by customer_id order by month_start) as rental_diff
+    from customer_rental
+)
+
+select *
+from rental_change
+where rental_diff < 0
+order by rental_diff asc;
+
+
+
+-- 
+
+with cust as 
+			(select first_name, last_name, c.customer_id, sum(amount) as total_paid
+			from customer c
+			left join payment p on c.customer_id = p.customer_id
+			group by first_name, last_name, c.customer_id
+			order by total_paid desc)
+
+select first_name, last_name, customer_id, total_paid,
+CASE
+	WHEN total_paid < 100 THEN "Low"
+    WHEN total_paid BETWEEN 100 AND 180 THEN "Medium"
+    ELSE "High"
+END as Customer_category
+from cust
