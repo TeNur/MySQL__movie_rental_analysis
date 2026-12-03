@@ -1,1 +1,22 @@
+--To answer "Which store has brought the most revenue?"
 
+
+
+--To answer: "How revenue has fluctuated MoM?"
+-- I first totalled payments per month and year
+-- I then used LAG() function to total payments of the previous month
+-- finally I calculated the difference between monthly payments and the previous month 
+
+with p as (select sum(amount) as total, month(payment_date) as month, year(payment_date) as year
+			from payment
+			group by month(payment_date), year(payment_date)),
+            
+	f as (select total, month, year,
+			lag(total)over() as previous
+            from p),
+            
+	difference as (select total, month, year, previous, total - previous as MoM_difference
+    from f)
+
+select *
+from difference
