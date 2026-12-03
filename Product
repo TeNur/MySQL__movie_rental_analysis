@@ -28,7 +28,6 @@ where title is not null and ranking <= 6
 
 
 --To answer: "Which film categories bring the most revenue?"
-
 --This was a case of simple joining of different tables to get the final answer, then order the totals for each category in descending order to get the most 
 --revenue-generating categories on top 
 
