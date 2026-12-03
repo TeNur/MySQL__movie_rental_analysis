@@ -63,7 +63,8 @@ order by rental_diff asc;
 
 
 
--- 
+-- To Answer question: Customer segmentation: classify customers as "High" "Medium" "Low" value based on total spend
+-- using CTE, I created a query joining Customer and Payment tables to allocate category based on spend
 
 with cust as 
 			(select first_name, last_name, c.customer_id, sum(amount) as total_paid
