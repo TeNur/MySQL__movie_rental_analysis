@@ -1,5 +1,11 @@
 --To answer "Which store has brought the most revenue?"
+--I totalled monthly revenue by month, year and store id to get a comparable list of each store's total revenue per month
 
+select month(payment_date) as payment_month, year(payment_date) as payment_year, sum(p.amount) total_settled, s.store_id
+from payment p
+left join staff s on p.staff_id = s.staff_id
+group by year(payment_date), month(payment_date), s. store_id
+order by payment_year, payment_month, s.store_id;
 
 
 --To answer: "How revenue has fluctuated MoM?"
